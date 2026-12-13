@@ -1,0 +1,30 @@
+ECOSORT AI - RESULTADOS TAREA 03 / HT-04
+
+PROCESAMIENTO OPENCV
+Imagen utilizada: 94ff17b0491e59ab40cb1cdcc9abc231.jpg
+Dimensiones originales: (613, 474, 3)
+Dimensiones redimensionadas: (480, 640, 3)
+Escala de grises: aplicada
+Umbral de Otsu: aplicado
+
+ESTIMACION DE PESO
+Area ingresada: 250.00 cm2
+Peso Keras: 2.00330853 g
+Peso TFLite: 2.00330877 g
+
+COMPARACION DE MODELOS
+200 cm2 | Keras: 1.60401094 g | TFLite: 1.60401106 g | Diferencia: 0.0000001192 g
+500 cm2 | Keras: 3.99979711 g | TFLite: 3.99979758 g | Diferencia: 0.0000004768 g
+900 cm2 | Keras: 7.19417953 g | TFLite: 7.19417953 g | Diferencia: 0.0000000000 g
+
+COMPARACION DE TAMANOS
+Keras: 18107 bytes
+TFLite: 1116 bytes
+Variacion: -93.8366%
+Reduccion: 93.8366%
+
+NOTA SOBRE EL MODELO
+El modelo Keras utilizado fue reconstruido matematicamente a partir de predicciones del modelo TFLite para obtener equivalencia funcional. No representa un nuevo entrenamiento con el conjunto original de datos.
+
+ALCANCE
+El area del papel se ingreso manualmente. OpenCV procesa la imagen, pero no detecta automaticamente el area ni el peso fisico.

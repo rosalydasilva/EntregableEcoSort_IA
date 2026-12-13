@@ -1,0 +1,468 @@
+
+const URL_MODELO = "./modelo/";
+const URL_API = "http://127.0.0.1:5000";
+const DB_NAME = "EcoSortAI";
+const DB_VERSION = 2;
+const STORE_NAME = "historial";
+
+let modelo = null;
+let archivoActual = null;
+let prediccionesActuales = [];
+let cargando = false;
+
+const $ = (id) => document.getElementById(id);
+const entradaImagen = $("imagen");
+const imagenVista = $("imagenVista");
+const mensajeImagen = $("mensajeImagen");
+const botonClasificar = $("clasificarBtn");
+const resultado = $("resultado");
+
+// ===============================
+// BASE DE DATOS E HISTORIAL
+// ===============================
+
+function abrirDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      return reject(new Error("Este navegador no permite IndexedDB."));
+    }
+
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        const store = db.createObjectStore(STORE_NAME, {
+          keyPath: "id",
+          autoIncrement: true
+        });
+
+        store.createIndex("fecha", "fecha", { unique: false });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function guardarPrueba(datos) {
+  const db = await abrirDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+
+    tx.objectStore(STORE_NAME).add(datos);
+
+    tx.oncomplete = () => {
+      db.close();
+      resolve(true);
+    };
+
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error);
+    };
+  });
+}
+
+async function obtenerPruebas() {
+  const db = await abrirDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).getAll();
+
+    req.onsuccess = () => {
+      const rows = req.result || [];
+      db.close();
+
+      resolve(
+        rows.sort(
+          (a, b) => new Date(b.fecha) - new Date(a.fecha)
+        )
+      );
+    };
+
+    req.onerror = () => {
+      db.close();
+      reject(req.error);
+    };
+  });
+}
+
+function escapar(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function normalizarClase(nombre) {
+  return String(nombre || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "");
+}
+
+// ===============================
+// MOSTRAR HISTORIAL
+// ===============================
+
+async function mostrarHistorial() {
+  const contenedor = $("listaHistorial");
+
+  try {
+    const pruebas = await obtenerPruebas();
+
+    $("totalPruebas").textContent = pruebas.length;
+
+    $("totalPapel").textContent = pruebas.filter(
+      p => normalizarClase(p.material) === "papel"
+    ).length;
+
+    $("totalPlastico").textContent = pruebas.filter(
+      p => normalizarClase(p.material) === "plastico"
+    ).length;
+
+    $("totalCarton").textContent = pruebas.filter(
+      p => normalizarClase(p.material) === "carton"
+    ).length;
+
+    if (!pruebas.length) {
+      contenedor.innerHTML =
+        '<div class="empty">Todavía no hay pruebas guardadas.</div>';
+      return;
+    }
+
+    contenedor.innerHTML = pruebas.map(p => {
+      const src = p.imagen instanceof Blob
+        ? URL.createObjectURL(p.imagen)
+        : "";
+
+      const fecha = p.fecha
+        ? new Date(p.fecha).toLocaleString("es-PE")
+        : "Fecha no disponible";
+
+      return `
+        <article class="history-item">
+          ${
+            src
+              ? `<img src="${src}" alt="Residuo clasificado">`
+              : '<div class="empty">IMG</div>'
+          }
+
+          <div>
+            <b>${escapar(p.material || "Sin identificar")}</b>
+            <small>
+              ${escapar(p.nombre || "Imagen")} ·
+              ${escapar(fecha)}
+            </small>
+          </div>
+
+          <span class="confidence">
+            ${Number(p.confianza || 0).toFixed(2)}%
+          </span>
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    contenedor.innerHTML = `
+      <div class="empty">
+        No se pudo leer el historial:
+        ${escapar(error.message)}
+      </div>
+    `;
+  }
+}
+
+// ===============================
+// CARGAR MODELO DE CLASIFICACIÓN
+// ===============================
+
+async function cargarModelo() {
+  try {
+    if (!window.tmImage) {
+      throw new Error(
+        "No se cargó la biblioteca de Teachable Machine. Revisa tu conexión a Internet."
+      );
+    }
+
+    modelo = await tmImage.load(
+      URL_MODELO + "model.json",
+      URL_MODELO + "metadata.json"
+    );
+
+    resultado.textContent =
+      "Modelo de clasificación cargado. Selecciona una imagen.";
+
+  } catch (error) {
+    resultado.textContent =
+      "No se pudo cargar el modelo. Verifica que exista la carpeta modelo con model.json, metadata.json y weights.bin. " +
+      error.message;
+  }
+}
+
+// ===============================
+// SELECCIONAR IMAGEN
+// ===============================
+
+entradaImagen.addEventListener("change", () => {
+  const archivo = entradaImagen.files && entradaImagen.files[0];
+
+  if (!archivo) return;
+
+  if (!archivo.type.startsWith("image/")) {
+    resultado.textContent =
+      "Selecciona un archivo de imagen válido.";
+    return;
+  }
+
+  archivoActual = archivo;
+
+  const url = URL.createObjectURL(archivo);
+
+  imagenVista.src = url;
+  imagenVista.style.display = "block";
+  mensajeImagen.style.display = "none";
+
+  botonClasificar.disabled = false;
+
+  resultado.textContent =
+    "Imagen lista. Presiona «Analizar imagen».";
+});
+
+// ===============================
+// CLASIFICAR RESIDUO
+// ===============================
+
+botonClasificar.addEventListener("click", async () => {
+  if (!archivoActual || !modelo || cargando) {
+    if (!modelo) {
+      resultado.textContent =
+        "El modelo todavía no está disponible. Comprueba la carpeta modelo y recarga la página.";
+    }
+
+    return;
+  }
+
+  cargando = true;
+  botonClasificar.disabled = true;
+  botonClasificar.textContent = "Analizando...";
+
+  try {
+    const predicciones = await modelo.predict(imagenVista);
+
+    predicciones.sort(
+      (a, b) => b.probability - a.probability
+    );
+
+    prediccionesActuales = predicciones;
+
+    const mejor = predicciones[0];
+    const confianza = mejor.probability * 100;
+
+    const detalles = predicciones.map(p =>
+      `${p.className}: ${(p.probability * 100).toFixed(2)}%`
+    ).join("\n");
+
+    resultado.innerHTML = `
+      <span class="prediction">
+        ${escapar(mejor.className)}
+      </span>
+
+      <span class="confidence">
+        Confianza: ${confianza.toFixed(2)}%
+      </span>
+
+      <br><br>
+
+      ${escapar(detalles).replace(/\n/g, "<br>")}
+    `;
+
+    await guardarPrueba({
+      nombre: archivoActual.name,
+      material: mejor.className,
+      confianza,
+      predicciones: predicciones.map(p => ({
+        clase: p.className,
+        confianza: p.probability * 100
+      })),
+      imagen: archivoActual,
+      fecha: new Date().toISOString()
+    });
+
+    await mostrarHistorial();
+
+    resultado.innerHTML +=
+      '<br><span class="confidence">✓ Prueba guardada correctamente.</span>';
+
+  } catch (error) {
+    resultado.textContent =
+      "Error al clasificar o guardar la prueba: " +
+      error.message;
+
+  } finally {
+    cargando = false;
+    botonClasificar.disabled = !archivoActual;
+    botonClasificar.textContent = "Analizar imagen →";
+  }
+});
+
+// ===============================
+// ESTIMACIÓN REAL DE PESO CON KERAS
+// ===============================
+
+$("estimarBtn").addEventListener("click", async () => {
+  const area = Number($("areaPapel").value);
+  const salida = $("resultadoPeso");
+  const boton = $("estimarBtn");
+
+  if (!Number.isFinite(area) || area <= 0) {
+    salida.innerHTML = `
+      <span class="weight-icon">⚠</span>
+      <small>VALOR NO VÁLIDO</small>
+      <strong>—</strong>
+      <p>Ingresa un área mayor que cero.</p>
+    `;
+    return;
+  }
+
+  boton.disabled = true;
+  boton.textContent = "Calculando...";
+
+  try {
+    const respuesta = await fetch(`${URL_API}/api/peso`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        area_cm2: area
+      })
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(
+        datos.error || "No se pudo calcular el peso."
+      );
+    }
+
+    salida.innerHTML = `
+      <span class="weight-icon">⚖</span>
+      <small>PREDICCIÓN DEL MODELO REAL</small>
+
+      <strong>
+        ${Number(datos.peso_g).toFixed(3)}
+        <small>g</small>
+      </strong>
+
+      <p>
+        Área ingresada:
+        ${Number(datos.area_cm2).toLocaleString("es-PE")} cm²
+      </p>
+
+      <p>
+        Modelo utilizado:
+        ${escapar(datos.modelo)}
+      </p>
+    `;
+
+  } catch (error) {
+    salida.innerHTML = `
+      <span class="weight-icon">⚠</span>
+      <small>ERROR DE CONEXIÓN</small>
+      <strong>—</strong>
+      <p>${escapar(error.message)}</p>
+      <p>Verifica que la API de Python esté funcionando.</p>
+    `;
+
+  } finally {
+    boton.disabled = false;
+    boton.innerHTML =
+      'Calcular estimación <span>→</span>';
+  }
+});
+
+// ===============================
+// ACTUALIZAR HISTORIAL
+// ===============================
+
+$("actualizarHistorial").addEventListener(
+  "click",
+  mostrarHistorial
+);
+
+// ===============================
+// EXPORTAR HISTORIAL CSV
+// ===============================
+
+$("exportarCSV").addEventListener("click", async () => {
+  try {
+    const pruebas = await obtenerPruebas();
+
+    if (!pruebas.length) {
+      alert("Todavía no hay registros para exportar.");
+      return;
+    }
+
+    const filas = [
+      ["ID", "Imagen", "Material", "Confianza (%)", "Fecha"]
+    ];
+
+    pruebas.forEach(p => {
+      filas.push([
+        p.id ?? "",
+        p.nombre ?? "",
+        p.material ?? "",
+        Number(p.confianza ?? 0).toFixed(2),
+        p.fecha ?? ""
+      ]);
+    });
+
+    const csv =
+      "\uFEFF" +
+      filas.map(f =>
+        f.map(v =>
+          `"${String(v).replace(/"/g, '""')}"`
+        ).join(";")
+      ).join("\r\n");
+
+    const url = URL.createObjectURL(
+      new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+      })
+    );
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "historial_ecosort_ai.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+
+  } catch (error) {
+    alert(
+      "No se pudo exportar el historial: " +
+      error.message
+    );
+  }
+});
+
+// ===============================
+// INICIAR APLICACIÓN
+// ===============================
+
+window.addEventListener("DOMContentLoaded", async () => {
+  await mostrarHistorial();
+  await cargarModelo();
+});

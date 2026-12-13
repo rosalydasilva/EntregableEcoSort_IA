@@ -1,0 +1,14 @@
+TAREA 01 - ECO SORT AI
+Datos simulados: 40 filas
+Division: 32 entrenamiento, 8 prueba
+Semilla de division: 42
+Arquitectura: Rescaling(1/1000) + Dense(1)
+Optimizador: Adam
+Etapas: 200 y 1000 epocas
+Loss final: 0.00048031
+Val loss final: 0.00070632
+MSE prueba: 0.00060071
+RMSE prueba: 0.02450947
+R2 prueba: 0.99980575
+
+Se fijo la semilla de TensorFlow en 42 para hacer reproducible esta nueva ejecucion.

@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="EcoSort AI: clasificación inteligente de residuos y estimación de peso de papel mediante inteligencia artificial.">
+  <meta name="theme-color" content="#123d2b">
+  <title>EcoSort AI | Gestión inteligente de residuos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-icon">♻</span>
+      <span>
+        <b>EcoSort AI</b>
+        <small>RECICLAJE INTELIGENTE</small>
+      </span>
+    </a>
+    <span class="project-tag">PIAD-528 · Proyecto integrador</span>
+  </header>
+
+  <main class="shell">
+
+    <!-- PRESENTACIÓN -->
+    <section class="hero">
+      <div>
+        <span class="eyebrow">INTELIGENCIA ARTIFICIAL A FAVOR DEL PLANETA</span>
+        <h1>Clasifica mejor.<br><em>Recicla más.</em></h1>
+        <p>
+          Identifica residuos reciclables mediante visión artificial
+          y consulta estimaciones de peso de papel utilizando
+          aprendizaje automático.
+        </p>
+        <a class="hero-link" href="#clasificador">
+          Comenzar a clasificar <span>→</span>
+        </a>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="leaf">♻</div>
+        <span class="bubble b1">PAPEL</span>
+        <span class="bubble b2">PLÁSTICO</span>
+        <span class="bubble b3">CARTÓN</span>
+      </div>
+    </section>
+
+    <!-- ESTADÍSTICAS -->
+    <section class="stats" aria-label="Resumen de actividad">
+      <article class="stat">
+        <span class="stat-icon">▣</span>
+        <div>
+          <small>PRUEBAS REGISTRADAS</small>
+          <strong id="totalPruebas">0</strong>
+        </div>
+      </article>
+
+      <article class="stat">
+        <span class="stat-icon">▤</span>
+        <div>
+          <small>PAPEL</small>
+          <strong id="totalPapel">0</strong>
+        </div>
+      </article>
+
+      <article class="stat">
+        <span class="stat-icon">♧</span>
+        <div>
+          <small>PLÁSTICO</small>
+          <strong id="totalPlastico">0</strong>
+        </div>
+      </article>
+
+      <article class="stat">
+        <span class="stat-icon">▦</span>
+        <div>
+          <small>CARTÓN</small>
+          <strong id="totalCarton">0</strong>
+        </div>
+      </article>
+    </section>
+
+    <!-- 01 VISIÓN ARTIFICIAL -->
+    <section class="panel" id="clasificador">
+      <div class="section-heading">
+        <div>
+          <span class="step">01 / VISIÓN ARTIFICIAL</span>
+          <h2>Clasificar residuo</h2>
+          <p>Sube una fotografía para identificar el material.</p>
+        </div>
+        <span class="heading-symbol">◉</span>
+      </div>
+
+      <div class="classifier-grid">
+        <div class="upload-area">
+          <label class="upload-box" for="imagen">
+            <span class="upload-icon">＋</span>
+            <b>Seleccionar fotografía</b>
+            <small>Formatos JPG, PNG o WEBP</small>
+            <input type="file" id="imagen" accept="image/*">
+          </label>
+
+          <div class="preview">
+            <img id="imagenVista" alt="Vista previa de la imagen seleccionada">
+            <span id="mensajeImagen">
+              La vista previa aparecerá aquí
+            </span>
+          </div>
+        </div>
+
+        <div class="result-area">
+          <div class="result-label">RESULTADO DEL ANÁLISIS</div>
+
+          <div id="resultado" class="result-box" aria-live="polite">
+            Modelo de clasificación cargando...
+          </div>
+
+          <button id="clasificarBtn" class="btn primary" disabled>
+            Analizar imagen <span>→</span>
+          </button>
+
+          <p class="microcopy">
+            El análisis utiliza un modelo de visión artificial
+            entrenado y exportado desde Teachable Machine.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 REGRESIÓN -->
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <span class="step">02 / REGRESIÓN</span>
+          <h2>Estimación del peso del papel</h2>
+          <p>
+            Introduce el área para consultar una predicción
+            del peso en gramos.
+          </p>
+        </div>
+        <span class="heading-symbol">⌁</span>
+      </div>
+
+      <div class="weight-grid">
+        <div>
+          <label for="areaPapel">
+            Área del papel <small>(cm²)</small>
+          </label>
+
+          <div class="input-with-unit">
+            <input
+              id="areaPapel"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="Ej. 250"
+            >
+            <span>cm²</span>
+          </div>
+
+          <button id="estimarBtn" class="btn primary">
+            Calcular estimación <span>→</span>
+          </button>
+        </div>
+
+        <div id="resultadoPeso" class="weight-result" aria-live="polite">
+          <span class="weight-icon">⚖</span>
+          <small>ESTIMACIÓN DE PESO</small>
+          <strong>— <small>g</small></strong>
+          <p>
+            Ingresa el área del papel para consultar
+            la predicción del modelo.
+          </p>
+        </div>
+      </div>
+
+      <p class="notice">
+        <b>Nota técnica:</b>
+        La estimación del peso del papel se realiza mediante
+        el modelo de aprendizaje automático
+        <code>peso_papel.keras</code>, ejecutado desde una API
+        desarrollada en Python con TensorFlow. El sistema recibe
+        el área ingresada en cm² y devuelve una predicción
+        del peso en gramos.
+      </p>
+    </section>
+
+    <!-- 03 MATERIALES -->
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <span class="step">03 / MATERIALES</span>
+          <h2>Materiales reconocidos</h2>
+          <p>Clases disponibles en el clasificador.</p>
+        </div>
+      </div>
+
+      <div class="materials">
+        <article>
+          <span class="material-icon paper">▤</span>
+          <div>
+            <b>Papel</b>
+            <small>Material reciclable</small>
+          </div>
+        </article>
+
+        <article>
+          <span class="material-icon plastic">♧</span>
+          <div>
+            <b>Plástico</b>
+            <small>Material reciclable</small>
+          </div>
+        </article>
+
+        <article>
+          <span class="material-icon cardboard">▦</span>
+          <div>
+            <b>Cartón</b>
+            <small>Material reciclable</small>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 04 HISTORIAL -->
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <span class="step">04 / REGISTRO</span>
+          <h2>Historial de pruebas</h2>
+          <p>Los registros se guardan en este navegador.</p>
+        </div>
+        <span class="heading-symbol">▤</span>
+      </div>
+
+      <div class="history-actions">
+        <button id="actualizarHistorial" class="btn outline">
+          Actualizar historial
+        </button>
+
+        <button id="exportarCSV" class="btn dark">
+          Exportar CSV ↓
+        </button>
+      </div>
+
+      <div id="listaHistorial" class="history-list">
+        <div class="empty">Todavía no hay pruebas guardadas.</div>
+      </div>
+    </section>
+
+    <!-- INFORMACIÓN DEL PROYECTO -->
+    <section class="about">
+      <span class="eyebrow">SOBRE EL PROYECTO</span>
+
+      <h2>Una tecnología para tomar mejores decisiones.</h2>
+
+      <p>
+        EcoSort AI es un proyecto académico que aplica
+        aprendizaje automático para apoyar la identificación
+        de residuos reciclables y la estimación del peso del papel.
+      </p>
+
+      <div class="tech-pills">
+        <span>Machine Learning</span>
+        <span>Visión artificial</span>
+        <span>TensorFlow.js</span>
+        <span>TensorFlow / Keras</span>
+        <span>Python API</span>
+        <span>IndexedDB</span>
+        <span>OpenCV / TFLite</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <b>EcoSort AI</b>
+    <span>
+      Proyecto académico PIAD-528 ·
+      Ingeniería de Software con Inteligencia Artificial
+    </span>
+    <span>© 2026</span>
+  </footer>
+
+  <!-- BIBLIOTECAS Y SCRIPT PRINCIPAL -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
